@@ -159,7 +159,7 @@ function FeatureBlock({ feature, index, reversed }) {
   const noDemo = !String(feature.demoUrl || "").trim()
     || String(feature.demoUrl).trim().toLowerCase() === "none";
   return (
-    <article className={`feat${reversed ? " rev" : ""}${noDemo ? " no-demo" : ""}`}>
+    <article id={`f-${index}`} className={`feat${reversed ? " rev" : ""}${noDemo ? " no-demo" : ""}`}>
       <div className="feat-grid">
         <div className="feat-txt">
           <span className="num">
@@ -185,13 +185,18 @@ export default function ReleaseLP({ data }) {
 
   // セクション内をタグ（新機能 / 改善）で塊に分ける。通し番号は並べ替え後の順に振るので、
   // 目次の番号と本文の番号が必ず一致する。
+  //
+  // 番号は**号全体の通し番号**にする（セクションごとに 1 から振り直さない）。
+  // 振り直すと目次が区分ごとに分かれ、「今月は全部で何件か」が読み取れなかった（2026-11 号で指摘）。
+  let seq = 0;
   const grouped = SECTION_ORDER.map((sec) => {
     const inSec = features.filter((f) => firstValue(f.section) === sec);
     const known = TAG_ORDER.flatMap((t) => inSec.filter((f) => firstValue(f.tag) === t));
     const unknown = inSec.filter((f) => !TAG_ORDER.includes(firstValue(f.tag)));
-    const items = [...known, ...unknown].map((f, i) => ({ feature: f, num: i + 1 }));
+    const items = [...known, ...unknown].map((f) => ({ feature: f, num: ++seq }));
     return { sec, items };
   }).filter((g) => g.items.length > 0);
+  const total = seq;
 
   function toggleTheme() {
     const cur = theme || (window.matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light");
@@ -237,6 +242,37 @@ export default function ReleaseLP({ data }) {
 
       <main>
         <div className="wrap">
+          {/* 目次は冒頭に1つだけ。区分をまたいで全件を並べ、押すとその機能の本文へ飛ぶ */}
+          {total > 0 && (
+            <section className="overview" aria-labelledby="overview-title">
+              <h2 id="overview-title">
+                今月のアップデート<span className="ov-count">{total}件</span>
+              </h2>
+              {grouped.map(({ sec, items }) => {
+                const meta = SECTION_META[sec];
+                return (
+                  <div className="ov-group" key={sec}>
+                    <span className={`ov-label ${meta.flag}`}>{meta.heading}</span>
+                    <div className="index">
+                      {items.map(({ feature: f, num }) => {
+                        const t = firstValue(f.tag);
+                        return (
+                          <a className="ix-card" key={num} href={`#f-${num}`}>
+                            <span className="ix">{num}</span>
+                            <span className="tx">{f.heading}</span>
+                            <span className="ix-tags">
+                              <span className={`tag ${TAG_META[t]?.cls || "imp"}`}>{t}</span>
+                              {firstValue(f.target) && <span className="tag target">{firstValue(f.target)}</span>}
+                            </span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          )}
           {grouped.map(({ sec, items }) => {
             const meta = SECTION_META[sec];
             return (
@@ -245,21 +281,6 @@ export default function ReleaseLP({ data }) {
                   <span className={`sec-flag ${meta.flag}`}>{meta.label}</span>
                   <h2>{meta.heading}</h2>
                   <p>{meta.lead}</p>
-                  <div className="index">
-                    {items.map(({ feature: f, num }) => {
-                      const t = firstValue(f.tag);
-                      return (
-                        <a className="ix-card" key={num}>
-                          <span className="ix">{num}</span>
-                          <span className="tx">{f.heading}</span>
-                          <span className="ix-tags">
-                            <span className={`tag ${TAG_META[t]?.cls || "imp"}`}>{t}</span>
-                            {firstValue(f.target) && <span className="tag target">{firstValue(f.target)}</span>}
-                          </span>
-                        </a>
-                      );
-                    })}
-                  </div>
                 </div>
                 {TAG_ORDER.map((t) => {
                   const group = items.filter(({ feature: f }) => firstValue(f.tag) === t);
