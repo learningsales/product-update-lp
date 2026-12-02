@@ -132,3 +132,16 @@ a.url:hover{color:var(--go-deep);border-color:var(--go)}
 .ix-card .ix-tags{grid-column:2;grid-row:1;display:flex;gap:6px;flex-wrap:wrap}
 .tag.target{color:var(--ink);background:var(--card);border:1px solid var(--line)}
 .ix-card .tx{grid-column:2;grid-row:2}
+
+/* 冒頭の目次（号全体で1つ）。区分ごとに小見出しを付けて並べる */
+.overview{padding:48px 0 8px}
+.overview h2{font-size:clamp(22px,3vw,28px);font-weight:800;color:var(--ink);display:flex;align-items:baseline;gap:12px}
+.overview .ov-count{font-size:15px;font-weight:700;color:var(--muted)}
+.ov-group{margin-top:22px}
+.ov-group .index{margin-top:10px}
+.ov-label{display:inline-flex;align-items:center;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px}
+.ov-label.ready{color:var(--go-deep);background:var(--tint-green);border:1px solid color-mix(in srgb,var(--go) 40%,transparent)}
+.ov-label.paid{color:var(--accent-deep);background:var(--tint-blue);border:1px solid color-mix(in srgb,var(--accent) 34%,transparent)}
+a.ix-card{text-decoration:none;cursor:pointer;transition:border-color .15s,transform .15s}
+a.ix-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.feat{scroll-margin-top:84px}
