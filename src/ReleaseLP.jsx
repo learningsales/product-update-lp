@@ -5,14 +5,15 @@ const DEMO_W = 1440;
 const DEMO_H = 932;
 
 const SECTION_ORDER = ["すぐ使える", "要契約"];
-// 新機能を先、改善を後に並べる。セクション内で混在すると「これは新機能なのか
-// 小さな改善なのか」が読み手に伝わらないため、タグごとに塊で見せる。
+// セクション内は「デモあり → デモなし」の順に並べ、それぞれの中で新機能を先、改善を後にする。
+// 新機能／改善の区別は各機能の番号の横のタグで見せる（小見出しの塊は 2026-12-04 にやめた。
+// 塊ごとにデモあり・なしが入れ替わり、デモの枠が交互に現れて読みにくかったため）。
 const TAG_ORDER = ["新機能", "改善"];
 // 「対象」（microCMS の target）は、一部の体験タイプ（Playground など）だけに効く項目に付ける。
 // 新機能／改善のタグとは別の軸なので置き換えず、横に並べて出す。空なら何も出さない。
 const TAG_META = {
-  新機能: { cls: "new", lead: "今月から新しくお使いいただける機能です。" },
-  改善: { cls: "imp", lead: "既存の機能をより使いやすくしました。" },
+  新機能: { cls: "new" },
+  改善: { cls: "imp" },
 };
 const SECTION_META = {
   すぐ使える: {
@@ -31,6 +32,19 @@ const SECTION_META = {
 
 function firstValue(v) {
   return Array.isArray(v) ? v[0] : v;
+}
+
+// demoUrl が空（未納品）でも none（作らないと決めた回）でも、デモなしとして扱う。
+function hasDemo(feature) {
+  const url = String(feature.demoUrl || "").trim();
+  return url !== "" && url.toLowerCase() !== "none";
+}
+
+// 新機能 → 改善 → それ以外のタグ、の順。同じタグの中は microCMS の順のまま。
+function byTag(list) {
+  const known = TAG_ORDER.flatMap((t) => list.filter((f) => firstValue(f.tag) === t));
+  const unknown = list.filter((f) => !TAG_ORDER.includes(firstValue(f.tag)));
+  return [...known, ...unknown];
 }
 
 function ymLabel(iso) {
@@ -156,8 +170,7 @@ function FeatureBlock({ feature, index, reversed }) {
   // 「操作デモ（触って試せます）」も「デモ準備中」も、デモが無いのに枠だけ残ると
   // 顧客からは「いつまで準備中なのか」に見える。
   // demoUrl が空（未納品）でも none（作らないと決めた回）でも、扱いは同じ。
-  const noDemo = !String(feature.demoUrl || "").trim()
-    || String(feature.demoUrl).trim().toLowerCase() === "none";
+  const noDemo = !hasDemo(feature);
   return (
     <article id={`f-${index}`} className={`feat${reversed ? " rev" : ""}${noDemo ? " no-demo" : ""}`}>
       <div className="feat-grid">
@@ -183,7 +196,7 @@ export default function ReleaseLP({ data }) {
   const [theme, setTheme] = useState(null);
   const features = data.features || [];
 
-  // セクション内をタグ（新機能 / 改善）で塊に分ける。通し番号は並べ替え後の順に振るので、
+  // セクション内をデモあり → デモなしに並べ、それぞれをタグ順にする。通し番号は並べ替え後の順に振るので、
   // 目次の番号と本文の番号が必ず一致する。
   //
   // 番号は**号全体の通し番号**にする（セクションごとに 1 から振り直さない）。
@@ -191,9 +204,8 @@ export default function ReleaseLP({ data }) {
   let seq = 0;
   const grouped = SECTION_ORDER.map((sec) => {
     const inSec = features.filter((f) => firstValue(f.section) === sec);
-    const known = TAG_ORDER.flatMap((t) => inSec.filter((f) => firstValue(f.tag) === t));
-    const unknown = inSec.filter((f) => !TAG_ORDER.includes(firstValue(f.tag)));
-    const items = [...known, ...unknown].map((f) => ({ feature: f, num: ++seq }));
+    const ordered = [...byTag(inSec.filter(hasDemo)), ...byTag(inSec.filter((f) => !hasDemo(f)))];
+    const items = ordered.map((f) => ({ feature: f, num: ++seq }));
     return { sec, items };
   }).filter((g) => g.items.length > 0);
   const total = seq;
@@ -282,22 +294,11 @@ export default function ReleaseLP({ data }) {
                   <h2>{meta.heading}</h2>
                   <p>{meta.lead}</p>
                 </div>
-                {TAG_ORDER.map((t) => {
-                  const group = items.filter(({ feature: f }) => firstValue(f.tag) === t);
-                  if (group.length === 0) return null;
-                  return (
-                    <div className="tag-group" key={t}>
-                      <div className="tag-group-head">
-                        <span className={`tag ${TAG_META[t].cls}`}>{t}</span>
-                        <span className="tag-group-count">{group.length}件</span>
-                        <span className="tag-group-lead">{TAG_META[t].lead}</span>
-                      </div>
-                      {group.map(({ feature: f, num }, i) => (
-                        <FeatureBlock key={num} feature={f} index={num} reversed={i % 2 === 1} />
-                      ))}
-                    </div>
-                  );
-                })}
+                <div className="feat-list">
+                  {items.map(({ feature: f, num }, i) => (
+                    <FeatureBlock key={num} feature={f} index={num} reversed={i % 2 === 1} />
+                  ))}
+                </div>
               </section>
             );
           })}
