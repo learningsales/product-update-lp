@@ -125,13 +125,8 @@ a.url:hover{color:var(--go-deep);border-color:var(--go)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* セクション内のタグ別グループ（新機能 / 改善）。
-   小さな改善が新機能と同列に並ぶと、何が今月の目玉か読み手に伝わらないため塊で見せる。 */
-.tag-group{margin-top:30px}
-.tag-group+.tag-group{margin-top:46px;padding-top:34px;border-top:1px solid var(--hairline)}
-.tag-group-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-.tag-group-count{font-size:12px;font-weight:700;color:var(--muted)}
-.tag-group-lead{font-size:13px;color:var(--muted)}
+/* セクション見出しと最初の機能の間 */
+.feat-list{margin-top:30px}
 /* タグは見出しの上・番号の右に置く。横に並べると見出しの折返しが増えて読めない。 */
 .ix-card .tag{grid-column:2;grid-row:1;justify-self:start;margin:0}
 .ix-card .ix-tags{grid-column:2;grid-row:1;display:flex;gap:6px;flex-wrap:wrap}
